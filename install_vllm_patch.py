@@ -62,9 +62,32 @@ def _site_packages(venv: str) -> str:
     return hits[0] if hits else os.path.join(venv, "lib", "python3.12", "site-packages")
 
 
-BACKENDS_DIR = os.path.join(
-    _site_packages(VLLM_ENV), "vllm/v1/attention/backends"
-)
+def _find_backends_dir(venv: str) -> str:
+    """Locate vLLM's attention-backends dir, robust to editable installs.
+
+    PEP 660 editable installs (e.g. a source-built vLLM at ~/vllm/) have no
+    vllm/ dir under site-packages — the files live in the source tree and are
+    reachable only via the import finder. Ask the target venv's own python
+    where vLLM imports from; fall back to the site-packages layout for wheels.
+    """
+    import subprocess
+
+    py = os.path.join(venv, "bin", "python")
+    try:
+        out = subprocess.run(
+            [py, "-c", "import importlib.util, os; "
+                       "s = importlib.util.find_spec('vllm.v1.attention.backends.flash_attn'); "
+                       "print(os.path.dirname(s.origin))"],
+            capture_output=True, text=True, timeout=60,
+        )
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip().splitlines()[-1]
+    except Exception:
+        pass
+    return os.path.join(_site_packages(venv), "vllm/v1/attention/backends")
+
+
+BACKENDS_DIR = _find_backends_dir(VLLM_ENV)
 
 
 # ── Backend registry ─────────────────────────────────────────────────────
@@ -149,9 +172,14 @@ _MQ_ACTIVE = False
 _MQ_FIRST_HOOK = [True]      # one-shot first-fire flag write
 _MQ_SKIP_REMAINING = [5]     # decrement to 0; while >0 the hook is a no-op
 try:
+    import os as _mq_os
+    # Gate on MANTHANQUANT_ENABLED=1. Without this, any process using a
+    # patched venv compresses whenever manthanquant is importable (e.g. an
+    # editable install), regardless of what the launch script intended.
+    if _mq_os.environ.get("MANTHANQUANT_ENABLED", "0") != "1":
+        raise ImportError("MANTHANQUANT_ENABLED != 1")
     import manthanquant.vllm_patch as _mq_patch
     _MQ_ACTIVE = True
-    import os as _mq_os
     _mq_logdir = _mq_os.path.expanduser("~/logs")
     _mq_os.makedirs(_mq_logdir, exist_ok=True)
     with open(_mq_os.path.join(_mq_logdir, "manthanquant_loaded.flag"), "a") as _mq_f:

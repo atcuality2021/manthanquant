@@ -1,0 +1,36 @@
+{
+  "probed_at": "2026-10-29T10:57:58.218290+00:00",
+  "roles": {
+    "chat": {
+      "status": "reachable",
+      "latency_ms": 925,
+      "model": "Nemotron-3-Nano-Omni-30B-A3B"
+    },
+    "tools": {
+      "status": "reachable",
+      "latency_ms": 4,
+      "model": "Nemotron-3.5-Lightning-30B-A3B"
+    },
+    "fast": {
+      "status": "reachable",
+      "latency_ms": 7,
+      "model": "Nemotron-3-Nano-Omni-30B-A3B"
+    },
+    "embed": {
+      "status": "reachable",
+      "latency_ms": 9,
+      "model": "Qwen3-VL-Embedding-2B"
+    },
+    "med": {
+      "status": "unconfigured",
+      "latency_ms": null,
+      "model": null
+    },
+    "reason": {
+      "status": "reachable",
+      "latency_ms": 13,
+      "model": "Nemotron-3.5-Lightning-30B-A3B"
+    }
+  },
+  "all_reachable": true
+}
